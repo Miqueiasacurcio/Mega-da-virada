@@ -1,0 +1,22 @@
+grant usage on schema public to authenticated;
+grant usage on schema public to service_role;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.participants to authenticated;
+grant select, insert, update, delete on public.games to authenticated;
+grant select, insert, update, delete on public.game_numbers to authenticated;
+grant select, insert, update on public.lottery_results to authenticated;
+grant select on public.lottery_results to anon;
+grant select, insert, update on public.game_checks to authenticated;
+grant select, insert, update, delete on public.settings to authenticated;
+grant select on public.settings to anon;
+grant select, insert, update, delete on public.payments to authenticated;
+grant select, insert on public.audit_logs to authenticated;
+grant all privileges on all tables in schema public to service_role;
+
+revoke execute on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_admin() to anon;
+revoke execute on function public.conference_result(uuid) from public, anon;
+grant execute on function public.conference_result(uuid) to authenticated;
+revoke execute on function public.publish_result(uuid) from public, anon;
+grant execute on function public.publish_result(uuid) to authenticated;
