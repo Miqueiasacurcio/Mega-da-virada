@@ -1346,8 +1346,14 @@ function GameCreateForm({
         return
       }
 
-      const gameNumbers = lines.map(line => line.split(/[,\s;]+/).filter(Boolean).map(Number))
-      const invalidGameIndex = gameNumbers.findIndex(numbers =>
+      const gameLabel = label.trim() || null
+      if (gameLabel !== null && gameLabel.length > 80) {
+        setError('A identificação do bilhete deve ter no máximo 80 caracteres.')
+        return
+      }
+
+      const games = lines.map(line => line.split(/[,\s;]+/).filter(Boolean).map(Number))
+      const invalidGameIndex = games.findIndex(numbers =>
         numbers.length < 6 ||
         numbers.length > 20 ||
         numbers.some(number => !Number.isInteger(number) || number < 1 || number > 60) ||
@@ -1361,16 +1367,19 @@ function GameCreateForm({
       setSaving(true)
       const { data: createdCount, error: bulkError } = await supabase.rpc('create_games_bulk', {
         p_participant_id: participantId,
-        p_games: gameNumbers.map(numbers => [...numbers].sort((a, b) => a - b)),
+        p_games: games.map(numbers => ({
+          label: gameLabel,
+          numbers: [...numbers].sort((a, b) => a - b),
+        })),
       })
       if (bulkError) {
         setSaving(false)
         setError(`Não foi possível cadastrar o lote: ${bulkError.message}`)
         return
       }
-      if (createdCount !== gameNumbers.length) {
+      if (createdCount !== games.length) {
         setSaving(false)
-        setError(`O banco confirmou ${createdCount ?? 0} jogos, mas foram enviados ${gameNumbers.length}. Verifique a lista antes de reenviar.`)
+        setError(`O banco confirmou ${createdCount ?? 0} jogos, mas foram enviados ${games.length}. Verifique a lista antes de reenviar.`)
         return
       }
       await onCreated()
@@ -1461,17 +1470,22 @@ function GameCreateForm({
             </label>
           </>
         ) : (
-          <label>Dezenas (6 a 20 por jogo; um jogo por linha)
-            <textarea
-              value={numbersInput}
-              onChange={event => setNumbersInput(event.target.value)}
-              maxLength={12000}
-              rows={8}
-              placeholder={'04, 12, 23, 31, 45, 59\n04, 12, 23, 31, 45, 59\n01, 08, 19, 27, 38, 55, 60'}
-              required
-            />
-            <small className="game-bulk-help">Até 100 jogos. Cada linha deve conter de 6 a 20 dezenas diferentes, de 1 a 60. Repetir um jogo em outra linha é permitido.</small>
-          </label>
+          <>
+            <label>Identificação do bilhete (opcional)
+              <input value={label} onChange={event => setLabel(event.target.value)} maxLength={80} placeholder="Ex.: Bilhete da lotérica" />
+            </label>
+            <label>Dezenas (6 a 20 por jogo; somente números, um jogo por linha)
+              <textarea
+                value={numbersInput}
+                onChange={event => setNumbersInput(event.target.value)}
+                maxLength={12000}
+                rows={8}
+                placeholder={'04, 12, 23, 31, 45, 59\n04, 12, 23, 31, 45, 59\n01, 08, 19, 27, 38, 55, 60'}
+                required
+              />
+              <small className="game-bulk-help">Até 100 jogos. A identificação informada acima será usada em todos os jogos deste cadastro. Deixe o campo vazio para cadastrar sem identificação.</small>
+            </label>
+          </>
         )}
         {error && <div className="form-error">{error}</div>}
         <div className="form-actions">
